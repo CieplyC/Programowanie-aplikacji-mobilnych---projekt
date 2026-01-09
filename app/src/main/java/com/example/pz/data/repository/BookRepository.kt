@@ -6,9 +6,9 @@ import com.example.pz.data.model.WorkDetail
 
 class BookRepository(private val apiService: OpenLibraryApiService) {
     
-    suspend fun getBooks(): Result<List<Book>> {
+    suspend fun getBooks(limit: Int = 20, offset: Int = 0): Result<List<Book>> {
         return try {
-            val response = apiService.getBooks()
+            val response = apiService.getBooks(limit, offset)
             Result.success(response.works)
         } catch (e: Exception) {
             Result.failure(e)

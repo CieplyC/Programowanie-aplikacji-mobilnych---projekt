@@ -108,7 +108,7 @@ fun BookDetailScreen(
                     }
                     
                     Button(
-                        onClick = { viewModel.toggleFavorite(book.getWorkId()) },
+                        onClick = { viewModel.toggleFavorite(book) },
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Icon(

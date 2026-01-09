@@ -31,7 +31,7 @@ class BookDetailViewModel(application: Application) : AndroidViewModel(applicati
             _uiState.value = BookDetailUiState.Loading
             repository.getWorkDetail(book.getWorkId())
                 .onSuccess { detail ->
-                    val isFavorite = favoritesManager.isFavorite(book.getWorkId())
+                    val isFavorite = favoritesManager.isFavorite(book.key)
                     _uiState.value = BookDetailUiState.Success(book, detail, isFavorite)
                 }
                 .onFailure { error ->
@@ -40,13 +40,13 @@ class BookDetailViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
     
-    fun toggleFavorite(workId: String) {
+    fun toggleFavorite(book: Book) {
         val currentState = _uiState.value
         if (currentState is BookDetailUiState.Success) {
             if (currentState.isFavorite) {
-                favoritesManager.removeFavorite(workId)
+                favoritesManager.removeFavorite(book.key)
             } else {
-                favoritesManager.addFavorite(workId)
+                favoritesManager.addFavorite(book)
             }
             _uiState.value = currentState.copy(isFavorite = !currentState.isFavorite)
         }

@@ -25,7 +25,7 @@ sealed class Screen(val route: String) {
 }
 
 @Composable
-fun Navigation(navController: NavHostController) {
+fun Navigation(navController: NavHostController, onThemeToggle: () -> Unit) {
     NavHost(navController = navController, startDestination = Screen.Home.route) {
         composable(Screen.Home.route) {
             HomeScreen(
@@ -34,7 +34,8 @@ fun Navigation(navController: NavHostController) {
                 },
                 onFavoritesClick = {
                     navController.navigate(Screen.Favorites.route)
-                }
+                },
+                onThemeToggle = onThemeToggle
             )
         }
         

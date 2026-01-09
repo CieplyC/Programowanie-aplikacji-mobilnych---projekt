@@ -12,8 +12,9 @@ import kotlinx.coroutines.launch
 
 sealed class HomeUiState {
     object Loading : HomeUiState()
-    data class Success(val books: List<Book>) : HomeUiState()
+    data class Success(val books: List<Book>, val canLoadMore: Boolean) : HomeUiState()
     data class Error(val message: String) : HomeUiState()
+    data class LoadingMore(val books: List<Book>) : HomeUiState()
 }
 
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
@@ -26,6 +27,9 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery
     
+    private var currentOffset = 0
+    private val allBooks = mutableListOf<Book>()
+    
     init {
         loadBooks()
     }
@@ -33,13 +37,34 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     fun loadBooks() {
         viewModelScope.launch {
             _uiState.value = HomeUiState.Loading
-            repository.getBooks()
+            currentOffset = 0
+            allBooks.clear()
+            repository.getBooks(limit = 20, offset = 0)
                 .onSuccess { books ->
-                    _uiState.value = HomeUiState.Success(books)
+                    allBooks.addAll(books)
+                    _uiState.value = HomeUiState.Success(allBooks.toList(), canLoadMore = books.size == 20)
                 }
                 .onFailure { error ->
                     _uiState.value = HomeUiState.Error(error.message ?: "Nieznany błąd")
                 }
+        }
+    }
+    
+    fun loadMoreBooks() {
+        val currentState = _uiState.value
+        if (currentState is HomeUiState.Success) {
+            viewModelScope.launch {
+                _uiState.value = HomeUiState.LoadingMore(currentState.books)
+                currentOffset += 20
+                repository.getBooks(limit = 20, offset = currentOffset)
+                    .onSuccess { newBooks ->
+                        allBooks.addAll(newBooks)
+                        _uiState.value = HomeUiState.Success(allBooks.toList(), canLoadMore = newBooks.size == 20)
+                    }
+                    .onFailure { error ->
+                        _uiState.value = HomeUiState.Error(error.message ?: "Nieznany błąd")
+                    }
+            }
         }
     }
     
@@ -54,7 +79,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
             _uiState.value = HomeUiState.Loading
             repository.searchBooks(query)
                 .onSuccess { books ->
-                    _uiState.value = HomeUiState.Success(books)
+                    _uiState.value = HomeUiState.Success(books, canLoadMore = false)
                 }
                 .onFailure { error ->
                     _uiState.value = HomeUiState.Error(error.message ?: "Nieznany błąd")

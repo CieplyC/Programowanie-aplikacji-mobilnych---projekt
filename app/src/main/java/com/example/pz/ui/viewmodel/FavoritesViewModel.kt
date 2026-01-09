@@ -29,27 +29,13 @@ class FavoritesViewModel(application: Application) : AndroidViewModel(applicatio
     fun loadFavorites() {
         viewModelScope.launch {
             _uiState.value = FavoritesUiState.Loading
-            val favoriteIds = favoritesManager.getFavorites()
+            val favoriteBooks = favoritesManager.getFavorites()
             
-            if (favoriteIds.isEmpty()) {
+            if (favoriteBooks.isEmpty()) {
                 _uiState.value = FavoritesUiState.Empty
-                return@launch
+            } else {
+                _uiState.value = FavoritesUiState.Success(favoriteBooks)
             }
-            
-            repository.getBooks()
-                .onSuccess { allBooks ->
-                    val favoriteBooks = allBooks.filter { book ->
-                        favoriteIds.contains(book.getWorkId())
-                    }
-                    if (favoriteBooks.isEmpty()) {
-                        _uiState.value = FavoritesUiState.Empty
-                    } else {
-                        _uiState.value = FavoritesUiState.Success(favoriteBooks)
-                    }
-                }
-                .onFailure { error ->
-                    _uiState.value = FavoritesUiState.Error(error.message ?: "Nieznany błąd")
-                }
         }
     }
 }

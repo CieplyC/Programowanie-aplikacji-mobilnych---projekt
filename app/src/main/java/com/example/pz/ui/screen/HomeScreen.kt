@@ -13,15 +13,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.example.pz.data.api.RetrofitClient
-import com.example.pz.data.local.FavoritesManager
 import com.example.pz.data.model.Book
-import com.example.pz.data.repository.BookRepository
 import com.example.pz.ui.viewmodel.HomeUiState
 import com.example.pz.ui.viewmodel.HomeViewModel
 
@@ -29,7 +25,8 @@ import com.example.pz.ui.viewmodel.HomeViewModel
 @Composable
 fun HomeScreen(
     onBookClick: (Book) -> Unit,
-    onFavoritesClick: () -> Unit
+    onFavoritesClick: () -> Unit,
+    onThemeToggle: () -> Unit
 ) {
     val viewModel: HomeViewModel = viewModel()
     
@@ -42,6 +39,9 @@ fun HomeScreen(
             TopAppBar(
                 title = { Text("Book Explorer") },
                 actions = {
+                    TextButton(onClick = onThemeToggle) {
+                        Text("Zmień motyw")
+                    }
                     IconButton(onClick = onFavoritesClick) {
                         Icon(Icons.Default.Favorite, contentDescription = "Ulubione")
                     }
@@ -100,8 +100,17 @@ fun HomeScreen(
                         CircularProgressIndicator()
                     }
                 }
-                is HomeUiState.Success -> {
-                    if (state.books.isEmpty()) {
+                is HomeUiState.LoadingMore, is HomeUiState.Success -> {
+                    val books = when (state) {
+                        is HomeUiState.LoadingMore -> state.books
+                        is HomeUiState.Success -> state.books
+                        else -> emptyList()
+                    }
+                    
+                    val isLoadingMore = state is HomeUiState.LoadingMore
+                    val canLoadMore = (state as? HomeUiState.Success)?.canLoadMore ?: false
+                    
+                    if (books.isEmpty()) {
                         Box(
                             modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
@@ -114,8 +123,34 @@ fun HomeScreen(
                             contentPadding = PaddingValues(16.dp),
                             verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            items(state.books) { book ->
+                            items(books, key = { it.key }) { book ->
                                 BookItem(book = book, onClick = { onBookClick(book) })
+                            }
+                            
+                            if (isLoadingMore) {
+                                item {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        CircularProgressIndicator()
+                                    }
+                                }
+                            }
+                            
+                            if (canLoadMore && searchText.isEmpty() && !isLoadingMore) {
+                                item {
+                                    Button(
+                                        onClick = { viewModel.loadMoreBooks() },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 16.dp)
+                                    ) {
+                                        Text("Załaduj więcej")
+                                    }
+                                }
                             }
                         }
                     }
